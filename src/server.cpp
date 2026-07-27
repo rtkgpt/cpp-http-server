@@ -4,6 +4,9 @@
 #include <sys/socket.h>
 #include <netinet/in.h>
 #include <cstring>
+#include <fstream>
+#include <sstream>
+
 
 Server::Server(int port) : port(port), server_fd(-1) {
 
@@ -46,17 +49,24 @@ void Server::start() {
 }
 
 void Server::handle_client(int client_fd) {
-    char buffer[1024] = {0};
-    read(client_fd, buffer, 1023);
-    std::cout << "Request:\n" << buffer << std::endl;
+    char request_buffer[1024] = {0};
+    read(client_fd, request_buffer, 1023);
+    std::cout << "Request:\n" << request_buffer << std::endl;
 
-    std::string response = 
-        "HTTP/1.1 200 OK\r\n"
-        "Content-Type: text/plain\r\n"
-        "Content-Length: 13\r\n"
-        "Connection: close\r\n"
-        "\r\n"
-        "Hello Week 1";
+    
+    std::ifstream file("public/index.html");
+    std::stringstream file_buffer;
+    file_buffer << file.rdbuf();
+    std::string body = file_buffer.str();
+
+   std::string response =
+    "HTTP/1.1 200 OK\r\n"
+    "Content-Type: text/html\r\n"
+    "Content-Length: " + std::to_string(body.size()) + "\r\n"
+    "Connection: close\r\n"
+    "\r\n" +
+    body;
+
 
     int bytes_sent = send(client_fd, response.c_str(), response.size(), 0);
     if(bytes_sent < 0) perror("send failed");
