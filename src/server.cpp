@@ -49,26 +49,48 @@ void Server::start() {
 }
 
 void Server::handle_client(int client_fd) {
+    // Read the request
     char request_buffer[1024] = {0};
     read(client_fd, request_buffer, 1023);
     std::cout << "Request:\n" << request_buffer << std::endl;
 
-    
-    std::ifstream file("public/index.html");
-    std::stringstream file_buffer;
-    file_buffer << file.rdbuf();
-    std::string body = file_buffer.str();
+    // Parse the path from the request line
+    std::string request(request_buffer);
+    std::string path = "/";
+    size_t pos1 = request.find(" ");
+    size_t pos2 = request.find(" ", pos1 + 1);
+    if (pos1 != std::string::npos && pos2 != std::string::npos) {
+        path = request.substr(pos1 + 1, pos2 - pos1 - 1);
+    }
 
-   std::string response =
-    "HTTP/1.1 200 OK\r\n"
-    "Content-Type: text/html\r\n"
-    "Content-Length: " + std::to_string(body.size()) + "\r\n"
-    "Connection: close\r\n"
-    "\r\n" +
-    body;
+    // Decide which file to serve
+    std::string file_path = "public/index.html";
+    if (path == "/about") file_path = "public/about.html";
+    else if (path == "/contact") file_path = "public/contact.html";
 
+    // Try to open the file
+    std::ifstream file(file_path);
+    std::string body;
+    if (file) {
+        std::stringstream file_buffer;
+        file_buffer << file.rdbuf();
+        body = file_buffer.str();
+    } else {
+        // Fallback if file not found
+        body = "<h1>404 Not Found</h1>";
+    }
 
+    // Build the response
+    std::string response =
+        "HTTP/1.1 200 OK\r\n"
+        "Content-Type: text/html\r\n"
+        "Content-Length: " + std::to_string(body.size()) + "\r\n"
+        "Connection: close\r\n"
+        "\r\n" +
+        body;
+
+    // Send response
     int bytes_sent = send(client_fd, response.c_str(), response.size(), 0);
-    if(bytes_sent < 0) perror("send failed");
-    else std::cout << "Sent " << bytes_sent << " bytes\n"; 
+    if (bytes_sent < 0) perror("send failed");
+    else std::cout << "Sent " << bytes_sent << " bytes\n";
 }
