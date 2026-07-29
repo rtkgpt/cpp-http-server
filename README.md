@@ -1,7 +1,7 @@
 # Simple C++ HTTP Server
 
 A lightweight HTTP server built in **C++** using sockets.  
-This project was created on **WSL (Windows Subsystem for Linux)** as part of my journey learning C++ and data structures, before transitioning to Java for backend development.
+This project was created on **WSL (Windows Subsystem for Linux)**.
 
 ---
 
